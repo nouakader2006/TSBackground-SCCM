@@ -3,6 +3,8 @@
 A modern full-screen background for **Configuration Manager (SCCM / MECM) OS deployment** task sequences.
 It shows a branded progress screen with a live step tracker while Windows is being deployed, from WinPE to the
 first boot of the full OS.
+This code is a blend of human-written and AI-generated code.
+The GDI drawings are created by the AI, but their positioning was determined by me, not by the AI.
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
 ![PowerShell](https://img.shields.io/badge/PowerShell-5.1%2B-blue)
