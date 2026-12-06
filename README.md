@@ -1,4 +1,4 @@
-# TSBackground-OSD
+# TSBackground-SCCM
 
 A modern full-screen background for **Configuration Manager (SCCM / MECM) OS deployment** task sequences.
 It shows a branded progress screen with a live step tracker while Windows is being deployed, from WinPE to the
@@ -155,7 +155,7 @@ The status must be `Valid` and the signer `Microsoft Corporation`.
 
 | Key | Default | Description |
 |-----|---------|-------------|
-| `CompanyName` | `Your Campany` | Company name shown in the header (replaced by the logo when `LogoPath` is set). |
+| `CompanyName` | `Your Company` | Company name shown in the header (replaced by the logo when `LogoPath` is set). |
 | `DepartmentName` | `IT Department` | Small caption under the company name (displayed in capitals). |
 | `LogoPath` | *(none)* | Logo file relative to the script folder. Replaces the built-in brand mark and the company name. |
 | `Headline` | `Preparing your\|new workspace` | Main title. Use `\|` to split it on two lines. |
