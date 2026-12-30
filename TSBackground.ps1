@@ -9,7 +9,7 @@
 .AUTHOR
     Abdelkader Nouacer IT
 .VERSION
-    3.0.0
+    3.0.1
 #>
 
 param(
@@ -20,7 +20,7 @@ Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName Microsoft.VisualBasic
 
-$AppVersion = "3.0.0"
+$AppVersion = "3.0.1"
 
 # --- Win32 API: hide the standard SCCM "Installation Progress" window + DPI awareness ---
 $Win32Code = @"
@@ -185,6 +185,10 @@ function New-PenS {
 $script:FontCache = @{}
 function Get-Fnt {
     param([string]$Name, $Px, [bool]$Bold = $false)
+    # WinPE : Segoe UI normal peut s'afficher en italique, on utilise Tahoma
+    if (-not $Bold -and $Name -eq 'Segoe UI' -and $env:SystemDrive -eq 'X:' -and $InstalledFonts -contains 'Tahoma') {
+        $Name = 'Tahoma'
+    }
     $pxr = [Math]::Round([double]$Px * 2) / 2
     if ($pxr -lt 6) { $pxr = 6 }
     $key = "$Name|$pxr|$Bold"
@@ -232,6 +236,8 @@ function Get-SpacedWidth {
 
 function Draw-Spaced {
     param($g, [string]$Text, $Font, $Brush, $X, $Cy, $Spacing)
+    $oldHint = $g.TextRenderingHint
+    $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAlias
     $cx = [double]$X
     foreach ($c in $Text.ToCharArray()) {
         if ($c -eq ' ') {
@@ -242,6 +248,7 @@ function Draw-Spaced {
             $cx += $g.MeasureString($ch, $Font, 1000, $SfMeasure).Width + $Spacing
         }
     }
+    $g.TextRenderingHint = $oldHint
 }
 
 function Fill-RR {
@@ -513,6 +520,18 @@ function Get-CompanyDomain {
     return $null
 }
 
+function Get-SccmServer {
+    param($TSEnv)
+    if (-not [string]::IsNullOrWhiteSpace([string]$Config.SccmServer)) { return [string]$Config.SccmServer }
+    if ($null -ne $TSEnv) {
+        try {
+            $mp = [string]$TSEnv.Value("_SMSTSMP")
+            if ($mp) { return ([uri]$mp).Host.Split('.')[0].ToUpper() }
+        } catch { }
+    }
+    return $null
+}
+
 # Hardware info (read once)
 $SerialHW = (Get-WmiObject Win32_BIOS -ErrorAction SilentlyContinue).SerialNumber
 $ModelHW  = (Get-WmiObject Win32_ComputerSystem -ErrorAction SilentlyContinue).Model
@@ -526,6 +545,7 @@ $script:vBios   = 'Unknown';      if ($BiosVer)  { $script:vBios   = [string]$Bi
 $script:vMac    = 'Detecting...'; if ($MACAddr)  { $script:vMac    = [string]$MACAddr }
 $script:vIP     = 'Detecting...'
 $script:vDomain = 'Not joined yet'
+$script:vSccm = 'Searching...'
 $DomFound = Get-CompanyDomain -TSEnv $null
 if ($DomFound) { $script:vDomain = [string]$DomFound }
 
@@ -727,19 +747,19 @@ function Paint-CardFrame {
 }
 
 function Paint-Rows {
-    param($g, $L, $X, $Y, $W, $Rows)
+    param($g, $L, $X, $Y, $W, $Rows, $Pitch = 49)
     $s    = $L.s
     $fLab = Get-Fnt 'Segoe UI' (18 * $s) $false
     $fVal = Get-Fnt 'Segoe UI' (18 * $s) $false
     $n    = $Rows.Count
     for ($i = 0; $i -lt $n; $i++) {
-        $cy  = $Y + (122 + 49 * $i) * $s
+        $cy  = $Y + (122 + $Pitch * $i) * $s
         $lab = [string]$Rows[$i].L
         $val = [string]$Rows[$i].V
         Draw-Text $g $lab $fLab $BrLabel ($X + 26 * $s) $cy (124 * $s) 'L'
         Draw-Text $g $val $fVal $BrText ($X + 150 * $s) $cy ($W - 166 * $s) 'L'
         if ($i -lt ($n - 1)) {
-            Draw-Line $g $script:Pens.sep ($X + 22 * $s) ($cy + 24.5 * $s) ($X + $W - 22 * $s) ($cy + 24.5 * $s)
+            Draw-Line $g $script:Pens.sep ($X + 22 * $s) ($cy + ($Pitch / 2) * $s) ($X + $W - 22 * $s) ($cy + ($Pitch / 2) * $s)
         }
     }
 }
@@ -769,10 +789,11 @@ function Paint-Cards {
     Paint-CardFrame $g $L $x2 $y $cw3 $h 'network' 'NETWORK' 'Connectivity details'
     $netRows = @(
         @{ L = 'Domain';      V = $script:vDomain },
+        @{ L = 'SCCM server'; V = $script:vSccm },
         @{ L = 'IP address';  V = $script:vIP },
         @{ L = 'MAC address'; V = $script:vMac }
     )
-    Paint-Rows $g $L $x2 $y $cw3 $netRows
+    Paint-Rows $g $L $x2 $y $cw3 $netRows 37
     $ntxt = 'Waiting for network'
     $ncol = $ColAmber
     if ($script:CachedIP) { $ntxt = 'Connected'; $ncol = $ColGreen }
@@ -1189,7 +1210,10 @@ $UpdateUI = {
     $script:DomTick++
     if (($script:DomTick % 5) -eq 1) {
         $DomNow = Get-CompanyDomain -TSEnv $script:TSEnvObj
+        $SrvNow = Get-SccmServer -TSEnv $script:TSEnvObj
         if ($DomNow) { $script:vDomain = [string]$DomNow }
+        if ($SrvNow) { $script:vSccm = $SrvNow }
+        
     }
 
     } catch { Write-Log "Section 4 (IP/domain): $_" }
