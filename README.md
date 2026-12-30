@@ -9,7 +9,7 @@ The GDI drawings are created by the AI, but their positioning was determined by 
 ![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
 ![PowerShell](https://img.shields.io/badge/PowerShell-5.1%2B-blue)
 ![Platform](https://img.shields.io/badge/SCCM%20%2F%20MECM-WinPE%20%26%20Full%20OS-0078D4)
-![TSBackground preview](https://github.com/nouakader2006/TSBackground-SCCM/blob/main/ScreenShoot/TS.jpg?raw=true)
+![TSBackground preview]([https://github.com/nouakader2006/TSBackground-SCCM/blob/main/ScreenShoot/TS.jpg?raw=true](https://github.com/nouakader2006/TSBackground-SCCM/blob/main/ScreenShoot/Test_Server_SCCM_Name.webp?raw=true))
 
 TSBackground replaces the default "Installation Progress" window with a clean, branded screen that shows the big overall percentage, the current phase, live device and network information, and a vertical step timeline. It is a single `.ps1` file plus a JSON configuration, with no external dependency.
 
