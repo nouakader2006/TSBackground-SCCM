@@ -16,7 +16,7 @@ TSBackground replaces the default "Installation Progress" window with a clean, b
 
 
 
-> Version 3.0.0
+> Version 3.0.1
 
 ## Features
 
